@@ -41,6 +41,14 @@ class AccessControlTests(unittest.TestCase):
         self.assertEqual(wrong.status_code, 401)
         self.assertEqual(correct.status_code, 200)
 
+    def test_short_token_is_rejected_for_remote_clients(self):
+        with patch.dict(os.environ, {"CYD_API_TOKEN": "short"}):
+            response = self.client.get(
+                "/health", environ_base={"REMOTE_ADDR": "192.168.1.20"},
+                headers={"Authorization": "Bearer short"},
+            )
+        self.assertEqual(response.status_code, 503)
+
 
 if __name__ == "__main__":
     unittest.main()
