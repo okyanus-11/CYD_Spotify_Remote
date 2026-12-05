@@ -58,6 +58,10 @@ def require_local_or_authenticated_access():
     supplied = request.headers.get("Authorization", "")
     device_token = request.headers.get("X-CYD-Token", "")
     if token:
+        # Keep WSGI deployments subject to the same LAN token-strength rule
+        # as the normal CLI startup path.
+        if len(token) < 24 and not _is_loopback(request.remote_addr):
+            return jsonify(ok=False, error="server administrator must configure a token of at least 24 characters"), 503
         bearer_valid = hmac.compare_digest(supplied, f"Bearer {token}")
         device_valid = hmac.compare_digest(device_token, token)
         if not (bearer_valid or device_valid):
